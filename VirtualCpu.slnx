@@ -1,0 +1,7 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="VirtualCpu/VirtualCpu.vcxproj" Id="4627f1e2-2b42-4469-bde0-9f54bac7645f" />
+</Solution>
