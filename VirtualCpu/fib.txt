@@ -1,0 +1,100 @@
+// App 3: Fibonacci Bar Chart & Calculator (ESC returns to RAY-OS)
+PUTC 12
+PUTC 'F'
+PUTC 'I'
+PUTC 'B'
+PUTC 'O'
+PUTC 'N'
+PUTC 'A'
+PUTC 'C'
+PUTC 'C'
+PUTC 'I'
+PUTC 10
+
+LOADI R7, 4096
+LOADI R8, 1024
+LOADI R9, 0
+clr_fib:
+    STOREP R9, R7
+    INC R7
+    DEC R8
+    JNZ R8, clr_fib
+
+LOADI R1, 1     // a
+LOADI R2, 1     // b
+LOADI R3, 2     // x column (2,4,6..28)
+LOADI R4, 14    // 14 bars
+LOADI R5, 1     // color (1..6)
+
+fib_loop:
+    PRINT R1
+    PUTC ' '
+
+    // Cap bar height at 28
+    MOV R6, R1
+    LOADI R9, 28
+    CMP R6, R9
+    JL h_ok
+    LOADI R6, 28
+h_ok:
+    LOADI R7, 5056  // bottom row y=30 (4096 + 30*32)
+    ADD R7, R3
+    LOADI R9, 32
+bar_draw:
+    STOREP R5, R7
+    SUB R7, R9
+    DEC R6
+    JNZ R6, bar_draw
+
+    // Next Fibonacci number
+    MOV R0, R1
+    ADD R0, R2
+    MOV R1, R2
+    MOV R2, R0
+
+    INC R3
+    INC R3
+    INC R5
+    LOADI R9, 7
+    CMP R5, R9
+    JL col_ok
+    LOADI R5, 1
+col_ok:
+    LOADI R8, 8
+fib_wait:
+    VSYNC
+    LOAD R0, 199
+    LOADI R9, 27
+    SUB R0, R9
+    JZ R0, exit_fib
+    DEC R8
+    JNZ R8, fib_wait
+
+    DEC R4
+    JNZ R4, fib_loop
+
+    PUTC 10
+    PUTC 'D'
+    PUTC 'O'
+    PUTC 'N'
+    PUTC 'E'
+    PUTC '!'
+    PUTC ' '
+    PUTC 'E'
+    PUTC 'S'
+    PUTC 'C'
+    PUTC '='
+    PUTC 'O'
+    PUTC 'S'
+    PUTC 10
+
+fib_idle:
+    VSYNC
+    LOAD R0, 199
+    LOADI R9, 27
+    SUB R0, R9
+    JNZ R0, fib_idle
+
+exit_fib:
+    RET
+    HALT

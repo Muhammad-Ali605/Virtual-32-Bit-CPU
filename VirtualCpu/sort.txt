@@ -1,0 +1,169 @@
+// SORT: bubble sort visualiser (runs as an app, loads at 2048)
+// array = memory[5200..5215]: 16 random values from 1 to 20
+// R10 = passes left, R11 = j (we compare bar j and bar j+1)
+// R12, R13, R14 are temporaries used by draw_bar
+start:
+    PUTC 12
+    PUTC 'S'
+    PUTC 'O'
+    PUTC 'R'
+    PUTC 'T'
+
+    // fill the array with random heights (VSYNC so each random value is new)
+    LOADI R12, 5200
+    LOADI R13, 16
+fill:
+    VSYNC
+    LOAD R0, 198
+    LOADI R1, 20
+    MOD R0, R1
+    INC R0
+    STOREP R0, R12
+    INC R12
+    DEC R13
+    JNZ R13, fill
+
+    // draw all 16 bars in skyblue, one per frame
+    LOADI R11, 0
+draw_all:
+    MOV R0, R11
+    LOADI R4, 4
+    CALL draw_bar
+    VSYNC
+    INC R11
+    MOV R0, R11
+    LOADI R1, 16
+    SUB R0, R1
+    JNZ R0, draw_all
+
+    // bubble sort: 15 passes, each compares j and j+1 for j = 0..14
+    LOADI R10, 15
+outer:
+    LOADI R11, 0
+inner:
+    LOAD R0, 199
+    LOADI R1, 27
+    SUB R0, R1
+    JZ R0, quit
+
+    // show the pair being compared in red
+    MOV R0, R11
+    LOADI R4, 2
+    CALL draw_bar
+    MOV R0, R11
+    INC R0
+    LOADI R4, 2
+    CALL draw_bar
+    CALL delay
+
+    // load both values and compare
+    LOADI R12, 5200
+    ADD R12, R11
+    LOADP R0, R12
+    MOV R13, R12
+    INC R13
+    LOADP R1, R13
+    CMP R0, R1
+    JG do_swap
+    JMP back_to_blue
+do_swap:
+    STOREP R1, R12
+    STOREP R0, R13
+back_to_blue:
+    MOV R0, R11
+    LOADI R4, 4
+    CALL draw_bar
+    MOV R0, R11
+    INC R0
+    LOADI R4, 4
+    CALL draw_bar
+
+    INC R11
+    MOV R0, R11
+    LOADI R1, 15
+    SUB R0, R1
+    JNZ R0, inner
+    DEC R10
+    JNZ R10, outer
+
+    // sorted: sweep all bars to gold
+    LOADI R11, 0
+gold_loop:
+    MOV R0, R11
+    LOADI R4, 3
+    CALL draw_bar
+    VSYNC
+    INC R11
+    MOV R0, R11
+    LOADI R1, 16
+    SUB R0, R1
+    JNZ R0, gold_loop
+    PUTC 12
+    PUTC 'D'
+    PUTC 'O'
+    PUTC 'N'
+    PUTC 'E'
+wait_esc:
+    VSYNC
+    LOAD R0, 199
+    LOADI R1, 27
+    SUB R0, R1
+    JNZ R0, wait_esc
+quit:
+    HALT
+
+// delay: wait 2 frames
+delay:
+    LOADI R2, 2
+dl:
+    VSYNC
+    DEC R2
+    JNZ R2, dl
+    RET
+
+// draw_bar: R0 = bar number k (0..15), R4 = colour
+// erases the 2-wide column, then draws the bar from the bottom up
+draw_bar:
+    MOV R14, R4
+    LOADI R12, 5200
+    ADD R12, R0
+    LOADP R13, R12
+    MOV R1, R0
+    ADD R1, R0
+    LOADI R2, 4096
+    ADD R1, R2
+    LOADI R2, 2
+    LOADI R3, 32
+    LOADI R4, 0
+    CALL draw_box
+    LOADI R1, 32
+    SUB R1, R13
+    LOADI R2, 32
+    MUL R1, R2
+    LOADI R2, 4096
+    ADD R1, R2
+    ADD R1, R0
+    ADD R1, R0
+    LOADI R2, 2
+    MOV R3, R13
+    MOV R4, R14
+    CALL draw_box
+    RET
+
+// draw_box: R1=startAddr, R2=width, R3=height, R4=color
+draw_box:
+    MOV R5, R1
+    MOV R6, R3
+db_row:
+    MOV R7, R5
+    MOV R8, R2
+db_col:
+    STOREP R4, R7
+    INC R7
+    DEC R8
+    JNZ R8, db_col
+    LOADI R9, 32
+    ADD R5, R9
+    DEC R6
+    JNZ R6, db_row
+    RET
