@@ -1,5 +1,0 @@
-LOADI R1, 5
-loop: PRINT R1
-DEC R1
-JNZ R1, loop
-HALT
