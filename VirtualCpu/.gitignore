@@ -1,0 +1,43 @@
+# Visual Studio user-specific & cache files
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.VC.db
+*.VC.VC.opendb
+
+# Build folders
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Rr]eleases/
+x64/
+x86/
+build/
+bld/
+[Oo]bj/
+[Oo]ut/
+
+# Compiled binaries & intermediate files
+*.exe
+*.obj
+*.ilk
+*.pdb
+*.iobj
+*.ipdb
+*.lib
+*.exp
+*.tlog
+*.log
+*.lastbuildstate
+*.idb
+*.pch
+
+# Runtime temporary output from handleFetch()
+fetch.txt
+
+# OS junk files (just in case)
+Thumbs.db
+desktop.ini
+.DS_Store

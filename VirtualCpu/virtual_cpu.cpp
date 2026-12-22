@@ -16,6 +16,7 @@
 #include<fstream>//for file handling
 #include<cstdlib>
 #include<ctime>
+#include<cmath>
 using namespace std;
 const int TILES = 6;
 struct tile {
@@ -33,6 +34,8 @@ tile t[TILES] = {
     { "RAY-OS",    "os.txt",        Color{ 56,189,248,255 },  Color{ 30,64,175,255 },{ 290,440,300,120 } },
     { "Sorting", "sort.txt", Color{ 255,120,160,255 }, Color{ 200,30,110,255 },{ 610,440,300,120 } }
 };
+Sound sfxClick, sfxBlip, sfxError, sfxChime, sfxHalt, sfxType;
+bool soundOn = true;
 string currentFile;
 bool autoRun = false;   // is the CPU running by itself?
 int speed = 24;         // frames to wait between steps (smaller = faster)
@@ -100,7 +103,11 @@ void updateAutoRun();
 void drawProgramListing();
 //for drawing screen
 void drawScreen();
+//for fetching data from internet
 void handleFetch(unsigned int siteId);
+//for making sound
+Sound makeTone(float f1, float f2, float secs, float vol);
+void sfx(Sound s) { if (soundOn) PlaySound(s); }
 //Terminal functions:
 void termClear();
 void termChar(char ch);
@@ -140,10 +147,18 @@ int main()
 {
     srand(time(0));
     InitWindow(1200, 700, "Virtual 32-bit CPU");
+    InitAudioDevice();
+    sfxClick = makeTone(900, 600, 0.03f, 0.5f);
+    sfxBlip = makeTone(600, 900, 0.08f, 0.5f);
+    sfxError = makeTone(220, 120, 0.25f, 0.6f);
+    sfxChime = makeTone(880, 1320, 0.30f, 0.5f);
+    sfxHalt = makeTone(600, 150, 0.50f, 0.5f);
+    sfxType = makeTone(1200, 1200, 0.015f, 0.15f);
     SetTargetFPS(60);
     SetExitKey(KEY_NULL);
     while (!WindowShouldClose()) {
         BeginDrawing();
+        if (IsKeyPressed(KEY_N)) soundOn = !soundOn;
         if (inMenu) {
             ClearBackground(BLACK);
             DrawRectangleGradientV(0, 0, GetScreenWidth(), GetScreenHeight(),
@@ -154,11 +169,13 @@ int main()
                 if (CheckCollisionPointRec(GetMousePosition(), t[i].r) && IsMouseButtonPressed(MOUSE_LEFT_BUTTON)) {
                     resetCPU();
                     int base = (string(t[i].filename) == "os.txt") ? 200 : 0;
-                    if (loadAndAssemble(t[i].filename,base)) {
+                    if (loadAndAssemble(t[i].filename, base)) {
+                        sfx(sfxBlip);
                         inMenu = false;
                         currentFile = t[i].filename;
                         pc = base;
                     }
+                    else sfx(sfxError);
                 }
             }
         }
@@ -184,6 +201,8 @@ int main()
             if (IsKeyPressed(KEY_THREE))  memory[199] = 12;
             if (IsKeyPressed(KEY_FOUR))   memory[199] = 13;
             if (IsKeyPressed(KEY_ESCAPE)) memory[199] = 27;
+            if (IsKeyPressed(KEY_ONE) || IsKeyPressed(KEY_TWO) || IsKeyPressed(KEY_THREE) ||
+                IsKeyPressed(KEY_FOUR)) sfx(sfxBlip);
             memory[198] = rand() % 65536;
             memory[197] = (unsigned int)(GetTime() * 1000.0);
             time_t now = time(0);
@@ -195,7 +214,10 @@ int main()
             if (IsKeyDown(KEY_J)) memory[199] = 2;
             if (IsKeyDown(KEY_K)) memory[199] = 3;
             if (IsKeyDown(KEY_L)) memory[199] = 4;
-            if (IsKeyPressed(KEY_SPACE)) step();        // one instruction per Space press
+            if (IsKeyPressed(KEY_SPACE)) {
+                step();        // one instruction per Space press
+                sfx(sfxClick);
+            }
             if (IsKeyPressed(KEY_R)) {
                 resetCPU();//pressing R resets CPU
                 int base = (currentFile == "os.txt") ? 200 : 0;
@@ -445,6 +467,8 @@ void termChar(char ch) {
     if (ch == 12) { termClear(); return; }       // 12 = clear terminal
     if (ch == '\n' || ch == 10) { termNewLine(); return; }
     if (ch >= 32 && ch <= 126) {
+        static double lastType = 0;
+        if (GetTime() - lastType > 0.05) { sfx(sfxType); lastType = GetTime(); }
         if (termBuf[termRow].length() >= 34) termNewLine();
         termBuf[termRow] += ch;
     }
@@ -484,7 +508,7 @@ void step() {
     int reg = ins >> 16 & 0xFF;   //decode middle 8 bits for registers
     int operand = ins & 0xFFFF;   //decode bottom 16 bits for operand
     switch (opcode) {
-    case HALT:running = false; break;
+    case HALT:running = false; sfx(sfxHalt); break;
     case LOADI:regs[reg] = operand; break;   // operand is the value itself
     case LOAD:regs[reg] = memory[operand]; break;    //operand is address
     case ADD:regs[reg] = regs[operand] + regs[reg]; break;   //operand is register number because 
@@ -495,8 +519,8 @@ void step() {
     case JZ:if (regs[reg] == 0)pc = operand; break;   //overwrite pc to jump
     case STORE:
         if (operand < MEM_SIZE) memory[operand] = regs[reg];
-        if (operand == 195) handleDiskLoad(regs[reg]);
-        if (operand == 194) handleFetch(regs[reg]);
+        if (operand == 195) { handleDiskLoad(regs[reg]); sfx(memory[195] == 1 ? sfxChime : sfxError); }
+        if (operand == 194) { handleFetch(regs[reg]);    sfx(memory[194] == 1 ? sfxChime : sfxError); }
         break;
     case MUL:regs[reg] = regs[reg] * regs[operand]; break;
     case JNZ:if (regs[reg] != 0) {
@@ -743,4 +767,21 @@ void handleFetch(unsigned int siteId) {
         lines++;
     }
     memory[194] = 1;                                       // success
+}
+Sound makeTone(float f1, float f2, float secs, float vol) {
+    int rate = 44100;
+    int n = (int)(rate * secs);
+    short* data = (short*)malloc(n * sizeof(short));
+    float phase = 0;
+    for (int k = 0; k < n; k++) {
+        float t = (float)k / n;                    // 0 -> 1 over the sound
+        float f = f1 + (f2 - f1) * t;              // current frequency
+        phase += 2 * PI * f / rate;
+        data[k] = (short)(sin(phase) * 32000 * vol * (1 - t));
+    }
+    Wave w;
+    w.frameCount = n; w.sampleRate = rate; w.sampleSize = 16; w.channels = 1; w.data = data;
+    Sound s = LoadSoundFromWave(w);
+    UnloadWave(w);
+    return s;
 }
