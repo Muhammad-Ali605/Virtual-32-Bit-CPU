@@ -1,4 +1,4 @@
-// App 2: Twin Neon Bouncing Squares (ESC returns to RAY-OS)
+// 128x128 Twin Neon Bouncing Squares (60 FPS)
 PUTC 12
 PUTC 'N'
 PUTC 'E'
@@ -10,17 +10,10 @@ PUTC 'N'
 PUTC 'I'
 PUTC 'M'
 PUTC 10
-PUTC 'E'
-PUTC 'S'
-PUTC 'C'
-PUTC '='
-PUTC 'O'
-PUTC 'S'
-PUTC 10
 
-// Clear 32x32 screen
+// Clear 128x128 screen
 LOADI R7, 4096
-LOADI R8, 1024
+LOADI R8, 16384
 LOADI R9, 0
 clr_anim:
     STOREP R9, R7
@@ -28,12 +21,11 @@ clr_anim:
     DEC R8
     JNZ R8, clr_anim
 
-LOADI R1, 4     // x (0..28)
-LOADI R2, 11    // y (0..28)
+LOADI R1, 16    // x (0..112)
+LOADI R2, 44    // y (0..112)
 LOADI R3, 1     // dx: 1=right, 0=left
 LOADI R4, 1     // dy: 1=down, 0=up
 LOADI R5, 1     // color (1..6)
-LOADI R6, 0     // frame skip
 
 anim_loop:
     VSYNC
@@ -42,28 +34,22 @@ anim_loop:
     SUB R0, R9
     JZ R0, exit_anim
 
-    INC R6
-    LOADI R9, 2
-    CMP R6, R9
-    JL anim_loop
-    LOADI R6, 0
-
-    // Erase old boxes
+    // Erase old 16x16 boxes
     MOV R7, R1
     MOV R8, R2
     LOADI R9, 0
-    CALL draw_4x4
-    LOADI R7, 28
+    CALL draw_16x16
+    LOADI R7, 112
     SUB R7, R1
-    LOADI R8, 28
+    LOADI R8, 112
     SUB R8, R2
     LOADI R9, 0
-    CALL draw_4x4
+    CALL draw_16x16
 
-    // Move X
+    // Move X (0..112)
     JZ R3, move_l
     INC R1
-    LOADI R9, 28
+    LOADI R9, 112
     MOV R0, R1
     SUB R0, R9
     JNZ R0, chk_y
@@ -77,9 +63,10 @@ move_l:
     CALL next_col
 
 chk_y:
+    // Move Y (0..112)
     JZ R4, move_u
     INC R2
-    LOADI R9, 28
+    LOADI R9, 112
     MOV R0, R2
     SUB R0, R9
     JNZ R0, draw_both
@@ -96,14 +83,14 @@ draw_both:
     MOV R7, R1
     MOV R8, R2
     MOV R9, R5
-    CALL draw_4x4
-    LOADI R7, 28
+    CALL draw_16x16
+    LOADI R7, 112
     SUB R7, R1
-    LOADI R8, 28
+    LOADI R8, 112
     SUB R8, R2
     MOV R9, R5
     INC R9
-    CALL draw_4x4
+    CALL draw_16x16
     JMP anim_loop
 
 next_col:
@@ -115,26 +102,26 @@ next_col:
 nc_ok:
     RET
 
-draw_4x4:
-    LOADI R10, 32
+draw_16x16:
+    LOADI R10, 128
     MOV R11, R8
     MUL R11, R10
     ADD R11, R7
     LOADI R10, 4096
     ADD R11, R10
-    LOADI R12, 4
-d4_row:
-    LOADI R13, 4
+    LOADI R12, 16
+d16_row:
+    LOADI R13, 16
     MOV R14, R11
-d4_col:
+d16_col:
     STOREP R9, R14
     INC R14
     DEC R13
-    JNZ R13, d4_col
-    LOADI R10, 32
+    JNZ R13, d16_col
+    LOADI R10, 128
     ADD R11, R10
     DEC R12
-    JNZ R12, d4_row
+    JNZ R12, d16_row
     RET
 
 exit_anim:

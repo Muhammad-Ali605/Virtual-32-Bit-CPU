@@ -45,9 +45,9 @@ int frameCount = 0;     // frames since the last step
 const int REG_SIZE = 16;
 const int MAX_LABELS = 50;
 const int SCREEN_START = 4096;
-const int SCREEN_W = 32;
+const int SCREEN_W = 128;
 const int APP_BASE = 2048;     // where loaded user apps live
-const int MEM_SIZE = 8192; 
+const int MEM_SIZE = 32768; 
 const int TERM_LINES = 10;
 string termBuf[TERM_LINES];
 int termRow = 0;
@@ -65,6 +65,14 @@ bool running = true;
 // Program as text. Labels end with ':' and are used by name in jumps
 string program[MEM_SIZE];
 bool inMenu = true;
+Texture2D screenTex;
+unsigned short pixels[SCREEN_W * SCREEN_W];     // one RGB565 value per screen cell
+Color palette[10] = { Color{ 28,30,42,255 }, LIME, RED, GOLD, SKYBLUE, PURPLE,
+                      ORANGE, WHITE, Color{ 25,45,95,255 }, Color{ 244,63,94,255 } };
+unsigned short pal565[10];
+unsigned short toRGB565(Color c) {
+    return ((c.r >> 3) << 11) | ((c.g >> 2) << 5) | (c.b >> 3);
+}
 //----------Function prototypes---------------
 //// look up a label name in the table; returns its slot, or -1 if not found
 int findLabel(string);
@@ -147,6 +155,12 @@ int main()
 {
     srand(time(0));
     InitWindow(1200, 700, "Virtual 32-bit CPU");
+    for (int i = 0; i < 10; i++) pal565[i] = toRGB565(palette[i]);
+    Image img = GenImageColor(SCREEN_W, SCREEN_W, BLACK);
+    ImageFormat(&img, PIXELFORMAT_UNCOMPRESSED_R5G6B5);
+    screenTex = LoadTextureFromImage(img);
+    UnloadImage(img);
+    SetTextureFilter(screenTex, TEXTURE_FILTER_POINT);
     InitAudioDevice();
     sfxClick = makeTone(900, 600, 0.03f, 0.5f);
     sfxBlip = makeTone(600, 900, 0.08f, 0.5f);
@@ -168,7 +182,8 @@ int main()
             for (int i = 0; i < TILES; i++) {
                 if (CheckCollisionPointRec(GetMousePosition(), t[i].r) && IsMouseButtonPressed(MOUSE_LEFT_BUTTON)) {
                     resetCPU();
-                    int base = (string(t[i].filename) == "os.txt") ? 200 : 0;
+                    string f = t[i].filename;
+                    int base = (f == "os.txt" || f == "anim.txt") ? 200 : 0;
                     if (loadAndAssemble(t[i].filename, base)) {
                         sfx(sfxBlip);
                         inMenu = false;
@@ -220,7 +235,7 @@ int main()
             }
             if (IsKeyPressed(KEY_R)) {
                 resetCPU();//pressing R resets CPU
-                int base = (currentFile == "os.txt") ? 200 : 0;
+                int base = (currentFile == "os.txt" || currentFile == "anim.txt") ? 200 : 0;
                 loadAndAssemble(currentFile,base);
                 autoRun = false;
                 frameCount = 0;
@@ -232,6 +247,8 @@ int main()
         }
         EndDrawing();
     }
+    UnloadTexture(screenTex);
+    CloseAudioDevice();
     CloseWindow();
     return 0;
 }
@@ -647,7 +664,7 @@ void drawTile() {
     }
 }
 void drawMemory() {
-    const int MEM_START = 5200;
+    const int MEM_START = 20500;
     int width = 85;
     int gap = 8;
     int height = 55;
@@ -674,7 +691,7 @@ void updateAutoRun() {
     if (autoRun && running) {
         if (speed == 1) {
             vsyncWait = false;
-            int limit = vsyncMode ? 5000 : 8;
+            int limit = vsyncMode ? 200000 : 8;
             for (int i = 0; i < limit && running && !vsyncWait; i++) {
                 step();
             }
@@ -702,7 +719,7 @@ void drawProgramListing() {
 }
 void drawScreen() {
     bool osMode = (currentFile == "os.txt");
-    int cell = osMode ? 18 : 11;   // 32*18 = 576px in OS mode!
+    int cell = osMode ? 4 : 2;     // 128*4 = 512px in OS mode, 128*2 = 256px in tile mode
     int x0 = osMode ? 36 : 825;
     int y0 = osMode ? 56 : 40;
 
@@ -714,22 +731,14 @@ void drawScreen() {
     else {
         DrawText("Screen", x0, y0 - 22, 20, LIGHTGRAY);
     }
-        for (int i = 0; i < SCREEN_W * SCREEN_W; i++) {
-            int x = x0 + (i % SCREEN_W) * cell;
-            int y = y0 + (i / SCREEN_W) * cell;
-            unsigned int val = memory[SCREEN_START + i];
-            Color c = Color{ 28, 30, 42, 255 };
-            if (val == 1)      c = LIME;
-            else if (val == 2) c = RED;
-            else if (val == 3) c = GOLD;
-            else if (val == 4) c = SKYBLUE;
-            else if (val == 5) c = PURPLE;
-            else if (val == 6) c = ORANGE;
-            else if (val == 7) c = WHITE;
-            else if (val == 8) c = Color{ 25, 45, 95, 255 };
-            else if (val == 9) c = Color{ 244, 63, 94, 255 };
-            DrawRectangle(x, y, cell, cell, c);
-        }
+    for (int i = 0; i < SCREEN_W * SCREEN_W; i++) {
+        unsigned int val = memory[SCREEN_START + i];
+        pixels[i] = (val < 10) ? pal565[val] : (unsigned short)val;
+    }
+    UpdateTexture(screenTex, pixels);
+    Rectangle src = { 0, 0, (float)SCREEN_W, (float)SCREEN_W };
+    Rectangle dst = { (float)x0, (float)y0, (float)(SCREEN_W * cell), (float)(SCREEN_W * cell) };
+    DrawTexturePro(screenTex, src, dst, Vector2{ 0, 0 }, 0, WHITE);
 }
 void handleDiskLoad(unsigned int appId) {
     string file = "";

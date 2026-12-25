@@ -1,71 +1,89 @@
-// WALK: small cinematic for RAY-OS (app id 2, loads at 2048)
-// R10 = person x, R12 = ESC flag, R14 = frames to wait
+// WALK HD: True 128x128 RGB565 Cityscape Cinematic (RAY-OS App 2)
 start:
     LOADI R12, 0
 
-    // ---- Scene 1: night, stars, moon ----
+    // ---- Scene 1: Night Sky, Stars, Glowing Round Moon, City ----
     PUTC 12
     PUTC 'N'
     PUTC 'I'
     PUTC 'G'
     PUTC 'H'
     PUTC 'T'
-    LOADI R4, 8
+    LOADI R1, 1059    // deep night top
+    LOADI R2, 2120    // midnight horizon
     CALL draw_sky
-    LOADI R1, 4736
-    LOADI R2, 32
-    LOADI R3, 12
-    LOADI R4, 1
-    CALL draw_box
-    LOADI R13, 14
+    CALL draw_city
+    CALL draw_grass
+
+    // 28 crisp 1x1 twinkling stars in upper sky (y=0..46)
+    LOADI R13, 28
 stars:
     VSYNC
     LOAD R0, 198
-    LOADI R1, 640
+    LOADI R1, 5888    // 46 * 128
     MOD R0, R1
     LOADI R1, 4096
     ADD R0, R1
-    LOADI R2, 7
+    LOADI R2, 65535
     STOREP R2, R0
     DEC R13
     JNZ R13, stars
-    LOADI R1, 4216
-    LOADI R2, 3
-    LOADI R3, 3
-    LOADI R4, 7
-    CALL draw_box
-    LOADI R14, 60
+
+    // Glowing round moon (halo + white core)
+    LOADI R1, 104
+    LOADI R2, 20
+    LOADI R3, 12
+    LOADI R5, 42292
+    CALL draw_circle
+    LOADI R3, 9
+    LOADI R5, 65535
+    CALL draw_circle
+
+    // Redraw city in case a star touched a roof
+    CALL draw_city
+    LOADI R14, 70
     CALL wait
     JNZ R12, quit
 
-    // ---- Scene 2: dawn, sun rises ----
+    // ---- Scene 2: Dawn Sunrise ----
     PUTC 12
     PUTC 'D'
     PUTC 'A'
     PUTC 'W'
     PUTC 'N'
-    LOADI R4, 5
+    LOADI R1, 16456   // violet top
+    LOADI R2, 53568   // sunrise red-orange
     CALL draw_sky
-    LOADI R1, 4622
-    LOADI R2, 4
-    LOADI R3, 4
-    LOADI R4, 3
-    CALL draw_box
-    LOADI R14, 50
-    CALL wait
-    JNZ R12, quit
-    LOADI R4, 6
-    CALL draw_sky
-    LOADI R1, 4430
-    LOADI R2, 4
-    LOADI R3, 4
-    LOADI R4, 3
-    CALL draw_box
-    LOADI R14, 50
+    LOADI R1, 64
+    LOADI R2, 66
+    LOADI R3, 13
+    LOADI R5, 64512
+    CALL draw_circle
+    LOADI R3, 10
+    LOADI R5, 65408
+    CALL draw_circle
+    CALL draw_city
+    LOADI R14, 55
     CALL wait
     JNZ R12, quit
 
-    // ---- Scene 3: day, the person walks ----
+    LOADI R1, 18574   // warm dawn sky
+    LOADI R2, 64616   // bright horizon
+    CALL draw_sky
+    LOADI R1, 64
+    LOADI R2, 42
+    LOADI R3, 13
+    LOADI R5, 64512
+    CALL draw_circle
+    LOADI R3, 10
+    LOADI R5, 65408
+    CALL draw_circle
+    CALL draw_city
+    LOADI R14, 55
+    CALL wait
+    JNZ R12, quit
+
+    // ---- Scene 3: Day — Person Walks Across City ----
     PUTC 12
     PUTC 'A'
     PUTC ' '
@@ -76,100 +94,147 @@ stars:
     PUTC 'D'
     PUTC 'A'
     PUTC 'Y'
-    LOADI R4, 4
+    LOADI R1, 6719    // rich blue sky
+    LOADI R2, 19583   // soft horizon blue
     CALL draw_sky
-    LOADI R1, 4216
-    LOADI R2, 4
-    LOADI R3, 4
-    LOADI R4, 3
-    CALL draw_box
-    LOADI R10, 1
+    LOADI R1, 104
+    LOADI R2, 20
+    LOADI R3, 13
+    LOADI R5, 64512
+    CALL draw_circle
+    LOADI R3, 10
+    LOADI R5, 65408
+    CALL draw_circle
+    CALL draw_city
+    CALL draw_grass
+
+    LOADI R10, 6      // person X (6..110)
 walk_loop:
     LOAD R0, 199
     LOADI R13, 27
     SUB R0, R13
     JZ R0, quit
 
-    // erase the strip around the person (sky colour)
-    MOV R1, R10
-    LOADI R13, 4479
+    // Restore sky/city/grass behind person cleanly
+    LOADI R1, 4096
+    LOADI R13, 6656   // row y=52 (52*128)
     ADD R1, R13
-    LOADI R2, 6
-    LOADI R3, 8
-    LOADI R4, 4
+    LOADI R2, 128
+    LOADI R3, 32
+    LOADI R4, 19583
     CALL draw_box
-
-    // head
-    MOV R1, R10
-    LOADI R13, 4481
-    ADD R1, R13
-    LOADI R2, 2
+    CALL draw_city
+    LOADI R1, 14848   // top 12 rows of grass (y=84..95)
+    LOADI R2, 128
+    LOADI R3, 12
+    LOADI R4, 1504
+    CALL draw_box
+    LOADI R1, 14848
     LOADI R3, 2
-    LOADI R4, 3
+    LOADI R4, 2016
     CALL draw_box
-    // body
+
+    // Round Head (skin) + Hair (gold)
     MOV R1, R10
-    LOADI R13, 4545
+    ADDI_FIX:
+    LOADI R13, 6
+    ADD R1, R13
+    LOADI R2, 64
+    LOADI R3, 5
+    LOADI R5, 64914   // warm skin tone
+    CALL draw_circle
+
+    // Golden hair cap (8x3)
+    MOV R1, R10
+    LOADI R13, 11522  // 4096 + 58*128 + 2
+    ADD R1, R13
+    LOADI R2, 8
+    LOADI R3, 3
+    LOADI R4, 65024
+    CALL draw_box
+
+    // Crimson Shirt (8x10 at y=70)
+    MOV R1, R10
+    LOADI R13, 13058  // 4096 + 70*128 + 2
+    ADD R1, R13
+    LOADI R2, 8
+    LOADI R3, 10
+    LOADI R4, 57344
+    CALL draw_box
+
+    // Arms (2x8 at y=71)
+    MOV R1, R10
+    LOADI R13, 13184  // 4096 + 71*128 + 0
     ADD R1, R13
     LOADI R2, 2
-    LOADI R3, 4
-    LOADI R4, 2
+    LOADI R3, 8
+    LOADI R4, 64914
     CALL draw_box
-    // left arm
     MOV R1, R10
-    LOADI R13, 4544
-    ADD R1, R13
-    LOADI R2, 1
-    LOADI R3, 3
-    LOADI R4, 3
-    CALL draw_box
-    // right arm
-    MOV R1, R10
-    LOADI R13, 4547
+    LOADI R13, 13194  // 4096 + 71*128 + 10
     ADD R1, R13
     CALL draw_box
 
-    // legs: even x = together, odd x = apart
+    // Legs (alternating stride every 4px)
+    LOADI R13, 4
     MOV R0, R10
+    DIV R0, R13
     LOADI R13, 2
     MOD R0, R13
     JNZ R0, pose_b
+
+    // Pose A: legs together
     MOV R1, R10
-    LOADI R13, 4673
+    LOADI R13, 14339  // 4096 + 80*128 + 3
     ADD R1, R13
-    LOADI R2, 2
-    LOADI R3, 2
-    LOADI R4, 8
+    LOADI R2, 6
+    LOADI R3, 10
+    LOADI R4, 1247    // blue jeans
+    CALL draw_box
+    MOV R1, R10
+    LOADI R13, 15619  // boots y=90
+    ADD R1, R13
+    LOADI R3, 3
+    LOADI R4, 8228
     CALL draw_box
     JMP pose_done
+
 pose_b:
+    // Pose B: legs striding apart
     MOV R1, R10
-    LOADI R13, 4672
+    LOADI R13, 14337  // left leg (x+1, y=80)
     ADD R1, R13
-    LOADI R2, 4
-    LOADI R3, 1
-    LOADI R4, 8
+    LOADI R2, 3
+    LOADI R3, 10
+    LOADI R4, 1247
     CALL draw_box
     MOV R1, R10
-    LOADI R13, 4704
+    LOADI R13, 14344  // right leg (x+8, y=80)
     ADD R1, R13
-    LOADI R2, 1
     CALL draw_box
     MOV R1, R10
-    LOADI R13, 4707
+    LOADI R13, 15617  // left boot (y=90)
+    ADD R1, R13
+    LOADI R3, 3
+    LOADI R4, 8228
+    CALL draw_box
+    MOV R1, R10
+    LOADI R13, 15624  // right boot
     ADD R1, R13
     CALL draw_box
+
 pose_done:
-    LOADI R14, 8
+    LOADI R14, 4
     CALL wait
     JNZ R12, quit
     INC R10
+    INC R10
     MOV R0, R10
-    LOADI R13, 27
-    SUB R0, R13
-    JNZ R0, walk_loop
+    LOADI R13, 110
+    CMP R0, R13
+    JL walk_loop
 
-    // ---- The end ----
+    // ---- End ----
     PUTC 12
     PUTC 'T'
     PUTC 'H'
@@ -182,13 +247,9 @@ pose_done:
     PUTC 'E'
     PUTC 'S'
     PUTC 'C'
-    PUTC ' '
     PUTC '='
-    PUTC ' '
-    PUTC 'B'
-    PUTC 'A'
-    PUTC 'C'
-    PUTC 'K'
+    PUTC 'O'
+    PUTC 'S'
 end_wait:
     VSYNC
     LOAD R0, 199
@@ -197,17 +258,102 @@ end_wait:
     JNZ R0, end_wait
 quit:
     RET
+    HALT
 
 // --- Subroutines ---
-// draw_sky: sky box (rows 0-19) in colour R4
+// draw_sky: R1 = top color, R2 = bottom color (y=0..83)
 draw_sky:
+    PUSH R1
+    PUSH R2
+    MOV R4, R1
     LOADI R1, 4096
-    LOADI R2, 32
-    LOADI R3, 20
+    LOADI R2, 128
+    LOADI R3, 44
+    CALL draw_box
+    POP R4            // bottom color into R4
+    POP R0
+    LOADI R1, 9728    // 4096 + 44*128
+    LOADI R2, 128
+    LOADI R3, 40
     CALL draw_box
     RET
 
-// wait: waits R14 frames, sets R12 = 1 if ESC was pressed
+// draw_grass: 3-tone shaded grass (y=84..127)
+draw_grass:
+    LOADI R1, 14848   // 4096 + 84*128
+    LOADI R2, 128
+    LOADI R3, 2
+    LOADI R4, 2016    // bright top edge
+    CALL draw_box
+    LOADI R1, 15104   // y=86..103
+    LOADI R3, 18
+    LOADI R4, 1504    // mid green
+    CALL draw_box
+    LOADI R1, 17408   // y=104..127
+    LOADI R3, 24
+    LOADI R4, 960     // deep green
+    CALL draw_box
+    RET
+
+// draw_city: 4 skyscrapers + glowing gold windows
+draw_city:
+    // Building 1 (x=8, y=46, 18x38)
+    LOADI R1, 9992
+    LOADI R2, 18
+    LOADI R3, 38
+    LOADI R4, 20554
+    CALL draw_box
+    LOADI R1, 10636
+    CALL win2
+    CALL win2
+    CALL win2
+
+    // Building 2 (x=30, y=32, 20x52)
+    LOADI R1, 8222
+    LOADI R2, 20
+    LOADI R3, 52
+    LOADI R4, 24684
+    CALL draw_box
+    LOADI R1, 8866
+    CALL win2
+    CALL win2
+    CALL win2
+    CALL win2
+
+    // Building 3 (x=76, y=40, 22x44)
+    LOADI R1, 9292
+    LOADI R2, 22
+    LOADI R3, 44
+    LOADI R4, 20554
+    CALL draw_box
+    LOADI R1, 9938
+    CALL win2
+    CALL win2
+    CALL win2
+
+    // Building 4 (x=102, y=50, 20x34)
+    LOADI R1, 10598
+    LOADI R2, 20
+    LOADI R3, 34
+    LOADI R4, 24684
+    CALL draw_box
+    LOADI R1, 11242
+    CALL win2
+    CALL win2
+    RET
+
+win2:
+    LOADI R2, 3
+    LOADI R3, 4
+    LOADI R4, 65280
+    CALL draw_box
+    LOADI R9, 7
+    ADD R1, R9
+    CALL draw_box
+    LOADI R9, 1273
+    ADD R1, R9
+    RET
+
 wait:
     VSYNC
     LOAD R0, 199
@@ -221,7 +367,6 @@ wait_esc:
     LOADI R12, 1
     RET
 
-// draw_box: R1=startAddr, R2=width, R3=height, R4=color
 draw_box:
     MOV R5, R1
     MOV R6, R3
@@ -233,8 +378,68 @@ db_col:
     INC R7
     DEC R8
     JNZ R8, db_col
-    LOADI R9, 32
+    LOADI R9, 128
     ADD R5, R9
     DEC R6
     JNZ R6, db_row
+    RET
+
+draw_circle:
+    PUSH R10
+    PUSH R12
+    PUSH R14
+    MOV R4, R3
+    MUL R4, R3
+    MOV R6, R2
+    SUB R6, R3
+    MOV R7, R2
+    ADD R7, R3
+    INC R7
+dc_y:
+    MOV R8, R1
+    SUB R8, R3
+    MOV R9, R1
+    ADD R9, R3
+    INC R9
+    MOV R10, R6
+    CMP R10, R2
+    JL dc_dyn
+    SUB R10, R2
+    JMP dc_dyok
+dc_dyn:
+    MOV R10, R2
+    SUB R10, R6
+dc_dyok:
+    MUL R10, R10
+dc_x:
+    MOV R11, R8
+    CMP R11, R1
+    JL dc_dxn
+    SUB R11, R1
+    JMP dc_dxok
+dc_dxn:
+    MOV R11, R1
+    SUB R11, R8
+dc_dxok:
+    MUL R11, R11
+    ADD R11, R10
+    CMP R11, R4
+    JG dc_skip
+    LOADI R12, 128
+    MOV R14, R6
+    MUL R14, R12
+    ADD R14, R8
+    LOADI R12, 4096
+    ADD R14, R12
+    STOREP R5, R14
+dc_skip:
+    INC R8
+    CMP R8, R9
+    JL dc_x
+    INC R6
+    CMP R6, R7
+    JL dc_y
+    POP R14
+    POP R12
+    POP R10
     RET

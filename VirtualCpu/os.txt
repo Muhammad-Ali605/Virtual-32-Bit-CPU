@@ -1,4 +1,4 @@
-// RAY-OS V1.2 (Runs at 200..2047, apps load at 2048)
+// RAY-OS V2.0 (Native 128x128, 4 Apps: Snake, Walk, Fib, Fun)
 boot:
     PUTC 12
     PUTC 'R'
@@ -8,165 +8,190 @@ boot:
     PUTC 'O'
     PUTC 'S'
     PUTC ' '
-    PUTC 'V'
-    PUTC '1'
-    PUTC '.'
-    PUTC '2'
-    PUTC 10
-    PUTC 'B'
-    PUTC 'O'
-    PUTC 'O'
-    PUTC 'T'
-    PUTC '.'
-    PUTC '.'
-    PUTC '.'
+    PUTC 'H'
+    PUTC 'D'
     PUTC 10
 
-    CALL clr_screen
-    LOADI R1, 4516
-    LOADI R2, 24
-    LOADI R3, 1
-    LOADI R4, 4
-    CALL draw_box
-    LOADI R1, 4644
-    CALL draw_box
+    LOADI R1, 0
+    LOADI R2, 0
+    LOADI R3, 128
+    LOADI R4, 128
+    LOADI R5, 1059
+    CALL rect
 
-    LOADI R1, 4580
-    LOADI R2, 24
-    LOADI R3, 1
+    LOADI R1, 16
+    LOADI R2, 56
+    LOADI R3, 96
+    LOADI R4, 2
+    LOADI R5, 4
+    CALL rect
+    LOADI R2, 68
+    CALL rect
+
+    LOADI R1, 18
+    LOADI R2, 60
+    LOADI R3, 2
+    LOADI R4, 6
+    LOADI R5, 1
+    LOADI R11, 46
 boot_bar:
-    STOREP R3, R1
+    CALL rect
+    INC R1
     INC R1
     VSYNC
-    DEC R2
-    JNZ R2, boot_bar
+    DEC R11
+    JNZ R11, boot_bar
 
 os_menu:
-    CALL clr_screen
+    LOADI R1, 0
+    LOADI R2, 0
+    LOADI R3, 128
+    LOADI R4, 128
+    LOADI R5, 1059
+    CALL rect
 
-    // Top status bar
-    LOADI R1, 4096
-    LOADI R2, 32
-    LOADI R3, 2
-    LOADI R4, 8
-    CALL draw_box
-    LOADI R1, 4160
-    LOADI R2, 32
-    LOADI R3, 1
+    // Top Status Bar + Cyan Accent + Green Battery
+    LOADI R4, 10
+    LOADI R5, 8
+    CALL rect
+    LOADI R2, 10
+    LOADI R4, 2
+    LOADI R5, 4
+    CALL rect
+    LOADI R1, 108
+    LOADI R2, 3
+    LOADI R3, 10
     LOADI R4, 4
-    CALL draw_box
-    LOADI R0, 1
-    STORE R0, 4123
-    STORE R0, 4124
+    LOADI R5, 1
+    CALL rect
 
-    // --- ICON 1: SNAKE (card at row 4, col 5) ---
-    LOADI R1, 4229
+    // --- CARD 1: SNAKE (x=8, y=48) ---
+    LOADI R1, 8
+    LOADI R2, 48
     CALL draw_card
-    LOADI R1, 4295
-    LOADI R2, 3
-    LOADI R3, 1
-    LOADI R4, 1
-    CALL draw_box
-    LOADI R0, 1
-    STORE R0, 4327
-    LOADI R1, 4359
-    LOADI R2, 3
-    LOADI R3, 1
-    LOADI R4, 1
-    CALL draw_box
-    LOADI R0, 3
-    STORE R0, 4362
-    LOADI R0, 2
-    STORE R0, 4298
-
-    // --- ICON 2: NEON GEM (card at row 4, col 19) ---
-    LOADI R1, 4243
-    CALL draw_card
-    LOADI R1, 4309
-    LOADI R2, 4
-    LOADI R3, 4
-    LOADI R4, 9
-    CALL draw_box
-    LOADI R1, 4342
-    LOADI R2, 2
-    LOADI R3, 2
+    LOADI R1, 13
+    LOADI R2, 53
+    LOADI R3, 10
     LOADI R4, 3
-    CALL draw_box
-    LOADI R0, 7
-    STORE R0, 4342
-
-    // --- ICON 3: FIB CHART (card at row 15, col 5) ---
-    LOADI R1, 4581
-    CALL draw_card
-    LOADI R1, 4774
-    LOADI R2, 6
-    LOADI R3, 1
-    LOADI R4, 7
-    CALL draw_box
-    LOADI R0, 4
-    STORE R0, 4743
-    LOADI R1, 4712
-    LOADI R2, 1
-    LOADI R3, 2
-    LOADI R4, 1
-    CALL draw_box
-    LOADI R1, 4681
-    LOADI R2, 1
+    LOADI R5, 1
+    CALL rect
     LOADI R3, 3
+    LOADI R4, 10
+    CALL rect
+    LOADI R2, 61
+    LOADI R3, 10
     LOADI R4, 3
-    CALL draw_box
-    LOADI R1, 4618
-    LOADI R2, 1
-    LOADI R3, 5
-    LOADI R4, 9
-    CALL draw_box
+    CALL rect
+    LOADI R1, 23
+    LOADI R3, 3
+    LOADI R5, 3
+    CALL rect
+    LOADI R2, 53
+    LOADI R5, 2
+    CALL rect
 
-    // --- ICON 4: FUN / smiley (card at row 15, col 19) ---
-    LOADI R1, 4595
+    // --- CARD 2: WALK (x=38, y=48) ---
+    LOADI R1, 38
+    LOADI R2, 48
     CALL draw_card
-    LOADI R1, 4628
-    LOADI R2, 6
+    LOADI R1, 42
+    LOADI R2, 52
+    LOADI R3, 14
+    LOADI R4, 14
+    LOADI R5, 9
+    CALL rect
+    LOADI R1, 44
+    LOADI R2, 54
+    LOADI R3, 10
+    LOADI R4, 10
+    LOADI R5, 6
+    CALL rect
+    LOADI R1, 46
+    LOADI R2, 56
     LOADI R3, 6
+    LOADI R4, 6
+    LOADI R5, 3
+    CALL rect
+
+    // --- CARD 3: FIBONACCI (x=68, y=48) ---
+    LOADI R1, 68
+    LOADI R2, 48
+    CALL draw_card
+    LOADI R1, 72
+    LOADI R2, 64
+    LOADI R3, 14
+    LOADI R4, 2
+    LOADI R5, 7
+    CALL rect
+    LOADI R1, 73
+    LOADI R2, 61
+    LOADI R3, 2
     LOADI R4, 3
-    CALL draw_box
-    LOADI R0, 0
-    STORE R0, 4661
-    STORE R0, 4664
-    STORE R0, 4725
-    STORE R0, 4728
-    LOADI R1, 4758
-    LOADI R2, 2
-    LOADI R3, 1
-    LOADI R4, 0
-    CALL draw_box
+    LOADI R5, 4
+    CALL rect
+    LOADI R1, 76
+    LOADI R2, 58
+    LOADI R4, 6
+    LOADI R5, 1
+    CALL rect
+    LOADI R1, 79
+    LOADI R2, 55
+    LOADI R4, 9
+    LOADI R5, 3
+    CALL rect
+    LOADI R1, 82
+    LOADI R2, 52
+    LOADI R4, 12
+    LOADI R5, 9
+    CALL rect
 
-    // Coloured dots under the cards
-    LOADI R0, 1
-    STORE R0, 4520
-    STORE R0, 4521
-    LOADI R0, 6
-    STORE R0, 4534
-    STORE R0, 4535
-    LOADI R0, 5
-    STORE R0, 4872
-    STORE R0, 4873
-    LOADI R0, 3
-    STORE R0, 4886
-    STORE R0, 4887
-
-    // Bottom dock
-    LOADI R1, 4992
-    LOADI R2, 32
-    LOADI R3, 1
+    // --- CARD 4: FUN / INTERNET (x=98, y=48) ---
+    LOADI R1, 98
+    LOADI R2, 48
+    CALL draw_card
+    LOADI R1, 102
+    LOADI R2, 58
+    LOADI R3, 14
+    LOADI R4, 6
+    LOADI R5, 7
+    CALL rect
+    LOADI R1, 105
+    LOADI R2, 54
+    LOADI R3, 8
     LOADI R4, 4
-    CALL draw_box
-    LOADI R1, 5024
-    LOADI R2, 32
-    LOADI R3, 3
-    LOADI R4, 8
-    CALL draw_box
+    LOADI R5, 4
+    CALL rect
 
-    // Terminal menu
+    // Indicator pills under all 4 cards
+    LOADI R1, 14
+    LOADI R2, 74
+    LOADI R3, 10
+    LOADI R4, 2
+    LOADI R5, 1
+    CALL rect
+    LOADI R1, 44
+    LOADI R5, 6
+    CALL rect
+    LOADI R1, 74
+    LOADI R5, 5
+    CALL rect
+    LOADI R1, 104
+    LOADI R5, 4
+    CALL rect
+
+    // Bottom Dock
+    LOADI R1, 0
+    LOADI R2, 114
+    LOADI R3, 128
+    LOADI R4, 2
+    LOADI R5, 4
+    CALL rect
+    LOADI R2, 116
+    LOADI R4, 12
+    LOADI R5, 8
+    CALL rect
+
+    // Terminal Menu + Real HH:MM Clock
     PUTC 12
     PUTC '='
     PUTC ' '
@@ -179,7 +204,23 @@ os_menu:
     PUTC ' '
     PUTC '='
     PUTC 10
-    CALL print_clock
+    PUTC 'T'
+    PUTC 'I'
+    PUTC 'M'
+    PUTC 'E'
+    PUTC ':'
+    LOAD R0, 196
+    PRINT R0
+    PUTC ':'
+    LOAD R0, 193
+    LOADI R9, 10
+    CMP R0, R9
+    JL pad_zero
+    JMP prt_min
+pad_zero:
+    PUTC '0'
+prt_min:
+    PRINT R0
     PUTC 10
     PUTC '1'
     PUTC ':'
@@ -217,24 +258,28 @@ os_menu:
     PUTC '4'
     PUTC ':'
 
-    LOADI R5, 0
+    LOADI R11, 0
+    LOADI R12, 0
 os_wait:
     VSYNC
-    INC R5
+    INC R11
     LOADI R9, 30
-    MOV R0, R5
+    MOV R0, R11
     MOD R0, R9
     JNZ R0, os_keys
-    LOAD R1, 4126
-    LOADI R9, 3
-    CMP R1, R9
-    JL blink_on
-    LOADI R9, 4
-    STORE R9, 4126
+    LOADI R1, 122
+    LOADI R2, 3
+    LOADI R3, 3
+    LOADI R4, 4
+    JZ R12, blink_gold
+    LOADI R12, 0
+    LOADI R5, 4
+    CALL rect
     JMP os_keys
-blink_on:
-    LOADI R9, 3
-    STORE R9, 4126
+blink_gold:
+    LOADI R12, 1
+    LOADI R5, 3
+    CALL rect
 
 os_keys:
     LOAD R0, 199
@@ -246,7 +291,7 @@ os_keys:
     DEC R0
     JZ R0, load_3
     DEC R0
-    JZ R0, fun
+    JZ R0, load_4
     JMP os_wait
 
 load_1:
@@ -257,6 +302,54 @@ load_2:
     JMP run_app
 load_3:
     LOADI R1, 3
+    JMP run_app
+
+load_4:
+    LOADI R0, 0
+    STORE R0, 199
+    PUTC 12
+    PUTC 'F'
+    PUTC 'U'
+    PUTC 'N'
+    PUTC '.'
+    PUTC '.'
+    PUTC '.'
+    PUTC 10
+    LOAD R0, 198
+    LOADI R9, 4
+    MOD R0, R9
+    INC R0
+    STORE R0, 194
+    LOAD R0, 194
+    JNZ R0, net_ok
+    PUTC 'N'
+    PUTC 'E'
+    PUTC 'T'
+    PUTC ' '
+    PUTC 'E'
+    PUTC 'R'
+    PUTC 'R'
+    PUTC 10
+net_ok:
+    PUTC 10
+    PUTC 'E'
+    PUTC 'S'
+    PUTC 'C'
+    PUTC '='
+    PUTC 'B'
+    PUTC 'A'
+    PUTC 'C'
+    PUTC 'K'
+    PUTC 10
+net_wait:
+    VSYNC
+    LOAD R0, 199
+    LOADI R9, 27
+    SUB R0, R9
+    JNZ R0, net_wait
+    LOADI R0, 0
+    STORE R0, 199
+    JMP os_menu
 
 run_app:
     LOADI R0, 0
@@ -281,101 +374,44 @@ disk_err:
     PUTC 10
     JMP os_wait
 
-// --- FUN: random site 1..4 from the internet ---
-fun:
-    LOADI R0, 0
-    STORE R0, 199
-    PUTC 12
-    LOAD R1, 198
-    LOADI R2, 4
-    MOD R1, R2
-    LOADI R3, 1
-    ADD R1, R3
-    STORE R1, 194
-    LOAD R0, 194
-    JZ R0, f_fail
-    JMP f_wait
-f_fail:
-    PUTC 'N'
-    PUTC 'O'
-    PUTC ' '
-    PUTC 'N'
-    PUTC 'E'
-    PUTC 'T'
-f_wait:
-    VSYNC
-    LOAD R0, 199
-    JZ R0, f_wait
-    LOADI R0, 0
-    STORE R0, 199
-    JMP os_menu
-
-// --- Subroutines ---
-// print_clock: prints hour:minute like 11:03
-print_clock:
-    LOAD R0, 196
-    CALL print2
-    PUTC ':'
-    LOAD R0, 193
-    CALL print2
-    RET
-
-// print2: prints R0, with a leading 0 if it is below 10
-print2:
-    LOADI R1, 10
-    CMP R0, R1
-    JL p2_zero
-    PRINT R0
-    RET
-p2_zero:
-    PUTC '0'
-    PRINT R0
-    RET
-
-clr_screen:
-    LOADI R0, 4096
-    LOADI R1, 1024
-    LOADI R2, 0
-cs_loop:
-    STOREP R2, R0
-    INC R0
-    DEC R1
-    JNZ R1, cs_loop
-    RET
-
-// draw_card: draws 8x8 dark-blue card at R1 with rounded corners
+// draw_card: R1=x, R2=y (22x22 rounded dark-blue card)
 draw_card:
-    LOADI R2, 8
-    LOADI R3, 8
-    LOADI R4, 8
-    CALL draw_box
-    LOADI R0, 0
-    STOREP R0, R1
-    LOADI R9, 7
+    LOADI R3, 22
+    LOADI R4, 22
+    LOADI R5, 8
+    CALL rect
+    LOADI R3, 2
+    LOADI R4, 2
+    LOADI R5, 1059
+    CALL rect
+    LOADI R9, 20
     ADD R1, R9
-    STOREP R0, R1
-    LOADI R9, 217
-    ADD R1, R9
-    STOREP R0, R1
-    LOADI R9, 7
-    ADD R1, R9
-    STOREP R0, R1
+    CALL rect
+    ADD R2, R9
+    CALL rect
+    SUB R1, R9
+    CALL rect
     RET
 
-// draw_box: R1=startAddr, R2=width, R3=height, R4=color
-draw_box:
-    MOV R5, R1
-    MOV R6, R3
-db_row:
-    MOV R7, R5
-    MOV R8, R2
-db_col:
-    STOREP R4, R7
-    INC R7
-    DEC R8
-    JNZ R8, db_col
-    LOADI R9, 32
-    ADD R5, R9
-    DEC R6
-    JNZ R6, db_row
+// rect: R1=x, R2=y, R3=w, R4=h, R5=col
+rect:
+    LOADI R9, 128
+    MOV R6, R2
+    MUL R6, R9
+    ADD R6, R1
+    LOADI R9, 4096
+    ADD R6, R9
+    MOV R7, R4
+r_row:
+    MOV R8, R6
+    MOV R10, R3
+r_col:
+    STOREP R5, R8
+    INC R8
+    DEC R10
+    JNZ R10, r_col
+    LOADI R9, 128
+    ADD R6, R9
+    DEC R7
+    JNZ R7, r_row
     RET

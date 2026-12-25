@@ -1,34 +1,31 @@
-// 32x32 Snake with pixel "GAME OVER" banner
+// 128x128 Snake (188 lines: indices 0..187, safely below memory[193..199])
 PUTC 12
-PUTC 'S'
-PUTC 'N'
-PUTC 'A'
-PUTC 'K'
-PUTC 'E'
-PUTC 10
 
-// Clear 32x32 screen (4096..5119)
-LOADI R1, 4096
-LOADI R2, 1024
-LOADI R9, 0
-CALL fill_mem
+LOADI R0, 4096
+LOADI R1, 16384
+LOADI R2, 0
+clr_scr:
+    STOREP R2, R0
+    INC R0
+    DEC R1
+    JNZ R1, clr_scr
 
-// Init Snake at (16,16) -> 4624
 LOADI R1, 16
 LOADI R2, 16
 LOADI R3, 4
 LOADI R12, 4
 LOADI R4, 0
-STORE R4, 5200
-LOADI R5, 5501
-LOADI R6, 5500
+STORE R4, 20500
+LOADI R5, 21001
+LOADI R6, 21000
 LOADI R7, 0
-LOADI R10, 4624
-LOADI R0, 1
-STORE R0, 4624
-STORE R10, 5500
-LOADI R0, 2
-STORE R0, 4502
+LOADI R10, 12352
+LOADI R9, 1
+CALL draw_cell
+STORE R10, 21000
+LOADI R10, 10328
+LOADI R9, 2
+CALL draw_cell
 LOADI R0, 4
 STORE R0, 199
 
@@ -97,10 +94,13 @@ go_down:
     INC R2
 
 moved:
-    LOADI R9, 32
+    LOADI R9, 512
     MOV R10, R2
     MUL R10, R9
-    ADD R10, R1
+    LOADI R9, 4
+    MOV R0, R1
+    MUL R0, R9
+    ADD R10, R0
     LOADI R9, 4096
     ADD R10, R9
     LOADP R11, R10
@@ -111,46 +111,63 @@ moved:
     JZ R0, ate_food
 
     LOADP R0, R6
+    PUSH R10
+    MOV R10, R0
     LOADI R9, 0
-    STOREP R9, R0
+    CALL draw_cell
+    POP R10
     INC R6
-    LOADI R9, 6524
+    LOADI R9, 22024
     MOV R0, R6
     SUB R0, R9
     JNZ R0, draw_head
-    LOADI R6, 5500
+    LOADI R6, 21000
     JMP draw_head
 
 ate_food:
     INC R4
-    STORE R4, 5200
+    STORE R4, 20500
     PUTC 'S'
     PUTC 'C'
+    PUTC 'O'
     PUTC 'R'
+    PUTC 'E'
     PUTC ':'
     PRINT R4
     PUTC 10
 find_food:
     LOAD R0, 198
-    LOADI R9, 1024
+    LOADI R9, 32
+    MOV R8, R0
+    MOD R8, R9
+    LOADI R9, 4
+    MUL R8, R9
+    LOADI R9, 32
+    DIV R0, R9
     MOD R0, R9
+    LOADI R9, 512
+    MUL R0, R9
+    ADD R0, R8
     LOADI R9, 4096
     ADD R0, R9
     LOADP R11, R0
     JNZ R11, find_food
+    PUSH R10
+    MOV R10, R0
     LOADI R9, 2
-    STOREP R9, R0
+    CALL draw_cell
+    POP R10
 
 draw_head:
     LOADI R9, 1
-    STOREP R9, R10
+    CALL draw_cell
     STOREP R10, R5
     INC R5
-    LOADI R9, 6524
+    LOADI R9, 22024
     MOV R0, R5
     SUB R0, R9
     JNZ R0, frame_loop
-    LOADI R5, 5500
+    LOADI R5, 21000
     JMP frame_loop
 
 gameover:
@@ -159,44 +176,16 @@ gameover:
     PUTC 'E'
     PUTC 'R'
     PUTC 10
-
-    // Draw Red-bordered Dark Banner (rows 11..25)
-    LOADI R1, 4448
-    LOADI R2, 32
+    LOADI R1, 12288
+    LOADI R2, 512
     LOADI R9, 2
-    CALL fill_mem
-    LOADI R2, 416
-    LOADI R9, 0
-    CALL fill_mem
-    LOADI R2, 32
+    CALL fill_bar
+    LOADI R2, 1024
+    LOADI R9, 3
+    CALL fill_bar
+    LOADI R2, 512
     LOADI R9, 2
-    CALL fill_mem
-
-    // Draw "GAME" in Gold (rows 13..17, x=8..22)
-    LOADI R1, 4520
-    LOADI R0, 29991
-    CALL draw_row
-    LOADI R0, 5969
-    CALL draw_row
-    LOADI R0, 14197
-    CALL draw_row
-    LOADI R0, 5461
-    CALL draw_row
-    LOADI R0, 30039
-    CALL draw_row
-
-    // Draw "OVER" in Gold (rows 19..23, x=8..22)
-    LOADI R1, 4712
-    LOADI R0, 14167
-    CALL draw_row
-    LOADI R0, 20821
-    CALL draw_row
-    LOADI R0, 13141
-    CALL draw_row
-    LOADI R0, 20821
-    CALL draw_row
-    LOADI R0, 22311
-    CALL draw_row
+    CALL fill_bar
 
 go_wait:
     VSYNC
@@ -209,27 +198,25 @@ exit_app:
     RET
     HALT
 
-fill_mem:
+fill_bar:
     STOREP R9, R1
     INC R1
     DEC R2
-    JNZ R2, fill_mem
+    JNZ R2, fill_bar
     RET
 
-draw_row:
-    LOADI R2, 15
-    LOADI R8, 2
-    LOADI R9, 3
-dr_col:
-    MOV R11, R0
-    MOD R11, R8
-    JZ R11, dr_skip
-    STOREP R9, R1
-dr_skip:
-    DIV R0, R8
-    INC R1
-    DEC R2
-    JNZ R2, dr_col
-    LOADI R11, 17
-    ADD R1, R11
+draw_cell:
+    PUSH R10
+    LOADI R8, 3
+dc_r:
+    STOREP R9, R10
+    INC R10
+    STOREP R9, R10
+    INC R10
+    STOREP R9, R10
+    LOADI R0, 126
+    ADD R10, R0
+    DEC R8
+    JNZ R8, dc_r
+    POP R10
     RET

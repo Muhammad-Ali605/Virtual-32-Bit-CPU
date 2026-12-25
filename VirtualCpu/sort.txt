@@ -1,29 +1,38 @@
-// SORT: bubble sort visualiser (runs as an app, loads at 2048)
-// array = memory[5200..5215]: 16 random values from 1 to 20
-// R10 = passes left, R11 = j (we compare bar j and bar j+1)
-// R12, R13, R14 are temporaries used by draw_bar
+// SORT HD: 128x128 Bubble Sort Visualiser (array at 20500..20515)
 start:
     PUTC 12
     PUTC 'S'
     PUTC 'O'
     PUTC 'R'
     PUTC 'T'
+    PUTC 10
 
-    // fill the array with random heights (VSYNC so each random value is new)
-    LOADI R12, 5200
+    // Clear 128x128 screen
+    LOADI R1, 4096
+    LOADI R2, 16384
+    LOADI R3, 0
+clr_s:
+    STOREP R3, R1
+    INC R1
+    DEC R2
+    JNZ R2, clr_s
+
+    // Fill array (20500..20515) with 16 random heights (10..109)
+    LOADI R12, 20500
     LOADI R13, 16
 fill:
     VSYNC
     LOAD R0, 198
-    LOADI R1, 20
+    LOADI R1, 100
     MOD R0, R1
-    INC R0
+    LOADI R1, 10
+    ADD R0, R1
     STOREP R0, R12
     INC R12
     DEC R13
     JNZ R13, fill
 
-    // draw all 16 bars in skyblue, one per frame
+    // Draw all 16 bars in skyblue
     LOADI R11, 0
 draw_all:
     MOV R0, R11
@@ -36,7 +45,7 @@ draw_all:
     SUB R0, R1
     JNZ R0, draw_all
 
-    // bubble sort: 15 passes, each compares j and j+1 for j = 0..14
+    // Bubble sort: 15 passes
     LOADI R10, 15
 outer:
     LOADI R11, 0
@@ -46,7 +55,7 @@ inner:
     SUB R0, R1
     JZ R0, quit
 
-    // show the pair being compared in red
+    // Highlight compared pair in red
     MOV R0, R11
     LOADI R4, 2
     CALL draw_bar
@@ -56,8 +65,7 @@ inner:
     CALL draw_bar
     CALL delay
 
-    // load both values and compare
-    LOADI R12, 5200
+    LOADI R12, 20500
     ADD R12, R11
     LOADP R0, R12
     MOV R13, R12
@@ -86,7 +94,7 @@ back_to_blue:
     DEC R10
     JNZ R10, outer
 
-    // sorted: sweep all bars to gold
+    // Sweep all sorted bars to gold!
     LOADI R11, 0
 gold_loop:
     MOV R0, R11
@@ -98,11 +106,11 @@ gold_loop:
     LOADI R1, 16
     SUB R0, R1
     JNZ R0, gold_loop
-    PUTC 12
     PUTC 'D'
     PUTC 'O'
     PUTC 'N'
     PUTC 'E'
+    PUTC 10
 wait_esc:
     VSYNC
     LOAD R0, 199
@@ -110,9 +118,9 @@ wait_esc:
     SUB R0, R1
     JNZ R0, wait_esc
 quit:
+    RET
     HALT
 
-// delay: wait 2 frames
 delay:
     LOADI R2, 2
 dl:
@@ -121,30 +129,33 @@ dl:
     JNZ R2, dl
     RET
 
-// draw_bar: R0 = bar number k (0..15), R4 = colour
-// erases the 2-wide column, then draws the bar from the bottom up
+// draw_bar: R0 = bar index (0..15), R4 = color (6px wide, 8px spacing)
 draw_bar:
     MOV R14, R4
-    LOADI R12, 5200
+    LOADI R12, 20500
     ADD R12, R0
-    LOADP R13, R12
+    LOADP R13, R12    // height (10..109)
+    LOADI R2, 8
     MOV R1, R0
-    ADD R1, R0
-    LOADI R2, 4096
+    MUL R1, R2        // x = k * 8
+    LOADI R2, 5120    // erase y=8..125 (4096 + 8*128)
     ADD R1, R2
-    LOADI R2, 2
-    LOADI R3, 32
+    LOADI R2, 6
+    LOADI R3, 118
     LOADI R4, 0
     CALL draw_box
-    LOADI R1, 32
-    SUB R1, R13
-    LOADI R2, 32
+
+    LOADI R1, 126
+    SUB R1, R13       // y = 126 - h
+    LOADI R2, 128
     MUL R1, R2
     LOADI R2, 4096
     ADD R1, R2
-    ADD R1, R0
-    ADD R1, R0
-    LOADI R2, 2
+    LOADI R2, 8
+    MOV R9, R0
+    MUL R9, R2
+    ADD R1, R9
+    LOADI R2, 6
     MOV R3, R13
     MOV R4, R14
     CALL draw_box
@@ -152,6 +163,7 @@ draw_bar:
 
 // draw_box: R1=startAddr, R2=width, R3=height, R4=color
 draw_box:
+    JZ R3, db_done
     MOV R5, R1
     MOV R6, R3
 db_row:
@@ -162,8 +174,9 @@ db_col:
     INC R7
     DEC R8
     JNZ R8, db_col
-    LOADI R9, 32
+    LOADI R9, 128
     ADD R5, R9
     DEC R6
     JNZ R6, db_row
+db_done:
     RET
